@@ -13,7 +13,7 @@ async function main() {
   try {
     sopText = await loadSop();
   } catch (error) {
-    console.error(`Cannot start the refund assistant: ${error.message}`);
+    console.error(`Cannot start BrewAssist: ${error.message}`);
     process.exitCode = 1;
     return;
   }
@@ -21,7 +21,7 @@ async function main() {
   // 2. Read the Gemini API key from the local environment.
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
-    console.error('Cannot start the refund assistant: GEMINI_API_KEY is not set.');
+    console.error('Cannot start BrewAssist: GEMINI_API_KEY is not set.');
     console.error('Add GEMINI_API_KEY=your-api-key-here to the .env file in this folder,');
     console.error('or run this in PowerShell before starting:');
     console.error('  $env:GEMINI_API_KEY = "your-api-key-here"');
@@ -35,7 +35,7 @@ async function main() {
     const app = render(<App assistant={assistant} />);
     await app.waitUntilExit();
   } catch (error) {
-    console.error(`Cannot start the refund assistant: ${error.message}`);
+    console.error(`Cannot start BrewAssist: ${error.message}`);
     process.exitCode = 1;
   }
 }

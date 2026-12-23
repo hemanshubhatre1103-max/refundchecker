@@ -2,7 +2,7 @@
   "name": "refund-checker",
   "version": "1.0.0",
   "private": true,
-  "description": "Terminal refund chatbot for Chai Corner Cafe, built with React Ink and Gemini.",
+  "description": "BrewAssist - premium café themed terminal refund chatbot for Chai Corner Cafe, built with React Ink and Gemini.",
   "type": "module",
   "main": "main.jsx",
   "engines": {

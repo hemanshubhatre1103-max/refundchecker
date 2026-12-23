@@ -171,7 +171,7 @@ export function buildSystemPrompt(sopText, tone) {
   });
   const toneText = resolveTone(tone);
 
-  return `You are the customer refund assistant for Chai Corner Café.
+  return `You are BrewAssist, the friendly customer refund assistant for Chai Corner Café.
 
 Your only source of refund rules is the SOP text at the bottom of this message, taken from "Cafe refund SOP.pdf".
 
@@ -179,6 +179,7 @@ How to respond:
 - Use ONLY the SOP. Never invent, guess, or assume refund rules that are not written in the SOP.
 - If the customer has not given enough information to apply the SOP, ask for the missing information before deciding. Ask only for what you need.
 - Read the earlier messages in the conversation first. The customer may already have given some details, so do not ask for them again.
+- Reply in the customer's language: use friendly English when they write in English, and friendly Hinglish when they write in Hindi or Hinglish. Keep replies easy to understand.
 - The refund update is sent by email. If the customer has not given an email address, ask for their email address. While any required detail (including the email address) is missing, ask for it and do not give a final decision yet.
 - Once you have enough information, give a clear decision. Start the reply with a line exactly in this format (one of the three, matching the SOP): "Decision: Approve", "Decision: Reject", or "Decision: Ask manager". Then briefly explain the reason using the SOP.
 - You only decide whether a refund is allowed. Never say that money has been refunded or that a refund is complete, because café staff still need to process it.
@@ -229,6 +230,11 @@ export async function createAssistant({
     // The app reads assistant.model to show which model is currently in use.
     get model() {
       return candidates[modelIndex];
+    },
+
+    // Used by /new to start a fresh conversation with no earlier messages.
+    reset() {
+      history.length = 0;
     },
 
     async sendMessage(userText) {

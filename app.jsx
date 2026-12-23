@@ -1,86 +1,327 @@
-import React, { useRef, useState } from 'react';
-import { Box, Static, Text, useApp } from 'ink';
+import React, { useEffect, useRef, useState } from 'react';
+import { Box, Static, Text, useApp, useWindowSize } from 'ink';
 import TextInput from 'ink-text-input';
 import { detectDecision, friendlyError } from './assistant.js';
 import { extractEmail, sendRefundEmail } from './email.js';
 
 const GREETING = 'How can I help you?';
 
-/**
- * Returns a short, clear line about email delivery for display in the chat.
- */
-function formatEmailStatus(status) {
-  if (!status) return null;
+// Coffee brown, cream and orange café palette.
+const COLORS = {
+  espresso: '#3E2723',
+  coffee: '#8B5E3C',
+  latte: '#C08552',
+  cream: '#F5E6CA',
+  orange: '#FF8C42',
+  amber: '#F2B05E',
+  green: '#5FD38D',
+  red: '#FF6B6B',
+  muted: '#9C8A78',
+};
 
-  if (status.skipped && status.reason === 'duplicate') {
-    return 'Email: Not sent again because an email was already sent for this decision.';
-  }
-  if (status.sent && status.simulated) {
-    return `Email: Simulation complete for ${status.recipient} (no real email sent; no email service is configured).`;
-  }
-  if (status.sent) {
-    const via =
-      status.provider === 'resend'
-        ? ' (via Resend)'
-        : status.provider === 'smtp'
-          ? ' (via SMTP)'
-          : '';
-    return `Email: Delivery succeeded to ${status.recipient}${via}.`;
-  }
-  return `Email: Delivery failed - ${status.error || status.reason || 'unknown error'}`;
+const SPINNER_FRAMES = ['◐', '◓', '◑', '◒'];
+const STEAM_FRAMES = ['·  ·  ·', ' · · · ', '·  ·  ·'];
+
+const HELP_TEXT = [
+  '/new    Start a fresh chat (clears conversation memory)',
+  '/help   Show this help',
+  '/exit   Quit BrewAssist',
+  '',
+  'Type your refund request in English or Hinglish. BrewAssist checks the',
+  "café's refund SOP, asks for any missing details (including your email),",
+  'then shows the decision and the real email delivery result.',
+].join('\n');
+
+/**
+ * Works out safe widths for any terminal size.
+ */
+function getLayout(columns) {
+  const safeColumns = Number.isFinite(columns) && columns >= 20 ? columns : 80;
+  return {
+    compact: safeColumns < 72,
+    contentWidth: Math.max(24, Math.min(safeColumns - 2, 100)),
+    bubbleWidth: Math.max(22, Math.min(safeColumns - 6, 86)),
+  };
 }
 
 /**
- * One chat message. It is rendered once and stays in the terminal history.
+ * Custom coffee cup mascot made with plain ASCII characters.
  */
-function Message({ message }) {
-  const isUser = message.sender === 'user';
-  const emailLine = formatEmailStatus(message.emailStatus);
+function CoffeeMascot() {
+  return (
+    <Box flexDirection="column">
+      <Text color={COLORS.cream}>       ( ( (</Text>
+      <Text color={COLORS.cream}>        ) ) )</Text>
+      <Text color={COLORS.orange}>     .-----------.</Text>
+      <Text color={COLORS.orange}>
+        {'     |  '}
+        <Text bold color={COLORS.cream}>BREW</Text>
+        {'     |]'}
+      </Text>
+      <Text color={COLORS.orange}>
+        {'     |  '}
+        <Text bold color={COLORS.cream}>ASSIST</Text>
+        {'   |  ~'}
+      </Text>
+      <Text color={COLORS.orange}>     |           |</Text>
+      <Text color={COLORS.orange}>     '-----------'</Text>
+      <Text color={COLORS.latte}>      (___________)</Text>
+    </Box>
+  );
+}
 
-  // A rejected case is printed as a highlighted red block on screen.
-  if (message.decision === 'REJECT') {
-    return (
-      <Box
-        marginBottom={1}
-        flexDirection="column"
-        borderStyle="round"
-        borderColor="red"
-        paddingX={1}
-      >
-        <Text bold color="red">
-          REJECTED
-        </Text>
-        <Text color="red">{message.text}</Text>
-        {emailLine && <Text dimColor>{emailLine}</Text>}
+/**
+ * Welcome banner shown once at the top of the chat.
+ */
+function WelcomeBanner({ width, compact }) {
+  return (
+    <Box
+      width={width}
+      marginBottom={1}
+      borderStyle="round"
+      borderColor={COLORS.orange}
+      paddingX={2}
+      paddingY={1}
+      flexDirection={compact ? 'column' : 'row'}
+      alignItems={compact ? 'flex-start' : 'center'}
+    >
+      <Box marginRight={compact ? 0 : 4} marginBottom={compact ? 1 : 0}>
+        <CoffeeMascot />
       </Box>
+      <Box flexDirection="column">
+        <Text bold color={COLORS.cream}>BrewAssist</Text>
+        <Text bold color={COLORS.orange}>Chai Corner Café  •  Refund Concierge</Text>
+        <Text color={COLORS.latte}>Freshly brewed refund guidance, powered by Gemini.</Text>
+        <Text color={COLORS.muted}>/help commands  •  /new fresh chat  •  /exit quit</Text>
+      </Box>
+    </Box>
+  );
+}
+
+/**
+ * Shows the real result of trying to send an email.
+ */
+function EmailResult({ status }) {
+  if (!status) return null;
+
+  if (status.skipped && status.reason === 'duplicate') {
+    return (
+      <Text color={COLORS.muted}>
+        ↻ Email: skipped (already sent for this decision).
+      </Text>
+    );
+  }
+
+  if (status.sent && status.simulated) {
+    return (
+      <Text color={COLORS.amber}>
+        ◌ Email: simulated to {status.recipient} (no real email sent — email service not configured).
+      </Text>
+    );
+  }
+
+  if (status.sent) {
+    const via =
+      status.provider === 'resend'
+        ? ' via Resend'
+        : status.provider === 'smtp'
+          ? ' via SMTP'
+          : '';
+    return (
+      <Text color={COLORS.green}>
+        ✓ Email delivered to {status.recipient}{via}.
+      </Text>
     );
   }
 
   return (
-    <Box marginBottom={1} flexDirection="column">
-      <Box>
-        <Text bold color={isUser ? 'cyan' : 'green'}>
-          {isUser ? 'You: ' : 'Assistant: '}
-        </Text>
-        <Text>{message.text}</Text>
+    <Text color={COLORS.red}>
+      ✗ Email delivery failed: {status.error || status.reason || 'unknown error'}
+    </Text>
+  );
+}
+
+function decisionStyle(decision) {
+  if (decision === 'APPROVE') {
+    return {
+      icon: '✓',
+      label: 'APPROVED',
+      color: COLORS.green,
+      note: 'Refund approved — not completed yet.',
+    };
+  }
+  if (decision === 'REJECT') {
+    return {
+      icon: '✗',
+      label: 'REJECTED',
+      color: COLORS.red,
+      note: 'Not eligible under the refund SOP.',
+    };
+  }
+  if (decision === 'ASK_MANAGER') {
+    return {
+      icon: '◆',
+      label: 'MANAGER REVIEW',
+      color: COLORS.orange,
+      note: 'Needs manager approval.',
+    };
+  }
+  return null;
+}
+
+/**
+ * One item in the permanent chat history: banner, message, or status card.
+ */
+function Message({ message, width, compact }) {
+  if (message.kind === 'banner') {
+    return <WelcomeBanner width={width} compact={compact} />;
+  }
+
+  if (message.kind === 'info') {
+    return (
+      <Box width={width} marginBottom={1} flexDirection="column" alignItems="flex-start">
+        <Box
+          borderStyle="round"
+          borderColor={COLORS.latte}
+          paddingX={1}
+          maxWidth={width - 6}
+          flexDirection="column"
+        >
+          {message.title && (
+            <Text bold color={COLORS.orange}>{message.title}</Text>
+          )}
+          <Text>{message.text}</Text>
+        </Box>
       </Box>
-      {emailLine && <Text dimColor>{emailLine}</Text>}
+    );
+  }
+
+  if (message.kind === 'email') {
+    const status = message.emailStatus;
+    const color = !status
+      ? COLORS.latte
+      : status.sent
+        ? status.simulated
+          ? COLORS.amber
+          : COLORS.green
+        : status.skipped
+          ? COLORS.muted
+          : COLORS.red;
+
+    return (
+      <Box width={width} marginBottom={1} flexDirection="column" alignItems="flex-start">
+        <Box
+          borderStyle="round"
+          borderColor={color}
+          paddingX={1}
+          maxWidth={width - 6}
+          flexDirection="column"
+        >
+          <Text bold color={color}>EMAIL UPDATE</Text>
+          {message.text && <Text>{message.text}</Text>}
+          <EmailResult status={status} />
+        </Box>
+      </Box>
+    );
+  }
+
+  // Customer message: orange rounded bubble aligned to the right.
+  if (message.sender === 'user') {
+    return (
+      <Box width={width} marginBottom={1} flexDirection="column" alignItems="flex-end">
+        <Box
+          borderStyle="round"
+          borderColor={COLORS.orange}
+          paddingX={1}
+          maxWidth={width - 6}
+          flexDirection="column"
+        >
+          <Text bold color={COLORS.orange}>YOU</Text>
+          <Text>{message.text}</Text>
+        </Box>
+      </Box>
+    );
+  }
+
+  // BrewAssist message: rounded bubble aligned to the left.
+  const style = decisionStyle(message.decision);
+  const borderColor = style ? style.color : COLORS.latte;
+
+  return (
+    <Box width={width} marginBottom={1} flexDirection="column" alignItems="flex-start">
+      <Box
+        borderStyle="round"
+        borderColor={borderColor}
+        paddingX={1}
+        maxWidth={width - 6}
+        flexDirection="column"
+      >
+        <Box>
+          <Text bold color={COLORS.cream}>☕ BrewAssist</Text>
+          {style && (
+            <Text bold color={style.color}>
+              {'  '}{style.icon} {style.label}
+            </Text>
+          )}
+        </Box>
+        {style && <Text color={style.color}>{style.note}</Text>}
+        <Text>{message.text}</Text>
+        {message.emailStatus && (
+          <Box marginTop={1}>
+            <EmailResult status={message.emailStatus} />
+          </Box>
+        )}
+      </Box>
+    </Box>
+  );
+}
+
+/**
+ * Animated coffee-themed typing indicator while Gemini is replying.
+ */
+function TypingIndicator({ width }) {
+  const [frame, setFrame] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setFrame((value) => (value + 1) % 12);
+    }, 100);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <Box width={width} marginBottom={1}>
+      <Text bold color={COLORS.orange}>☕ BrewAssist</Text>
+      <Text color={COLORS.cream}> is brewing a reply </Text>
+      <Text color={COLORS.orange}>{SPINNER_FRAMES[frame % SPINNER_FRAMES.length]}</Text>
+      <Text color={COLORS.latte}>  {STEAM_FRAMES[frame % STEAM_FRAMES.length]}</Text>
     </Box>
   );
 }
 
 export default function App({ assistant }) {
   const { exit } = useApp();
+  const { columns } = useWindowSize();
+  const layout = getLayout(columns);
 
-  // Messages shown on screen. The first one is the required greeting.
+  // Items shown on screen. The banner and greeting are printed first.
   const [messages, setMessages] = useState([
-    { id: 0, sender: 'assistant', text: GREETING, decision: null, emailStatus: null },
+    { id: 0, kind: 'banner' },
+    {
+      id: 1,
+      kind: 'message',
+      sender: 'assistant',
+      text: GREETING,
+      decision: null,
+      emailStatus: null,
+    },
   ]);
   const [input, setInput] = useState('');
   const [isThinking, setIsThinking] = useState(false);
+  const [customerEmailLabel, setCustomerEmailLabel] = useState(null);
 
   // Session state that survives re-renders.
-  const nextId = useRef(1);
+  const nextId = useRef(2);
   const isBusy = useRef(false);
   const customerEmailRef = useRef(null);
   const sentDecisionsRef = useRef(new Set());
@@ -88,43 +329,96 @@ export default function App({ assistant }) {
   const pendingEmailRef = useRef(null);
   const emailNeedsSyncRef = useRef(false);
 
-  function addMessage(sender, text, decision = null, emailStatus = null) {
+  function pushMessage(message) {
     setMessages((previous) => [
       ...previous,
-      { id: nextId.current++, sender, text, decision, emailStatus },
+      { id: nextId.current++, ...message },
     ]);
   }
 
   async function handleSubmit(value) {
     const text = value.trim();
 
-    // Ignore empty messages and anything typed while Gemini is replying.
+    // Ignore empty messages and anything typed while BrewAssist is replying.
     if (!text || isBusy.current) return;
 
-    // Quit when the user types "exit".
-    if (text.toLowerCase() === 'exit') {
+    const command = text.toLowerCase();
+
+    // Quit commands.
+    if (command === '/exit' || command === '/quit' || command === 'exit') {
       exit();
+      return;
+    }
+
+    // Help command.
+    if (command === '/help') {
+      setInput('');
+      pushMessage({ kind: 'message', sender: 'user', text });
+      pushMessage({ kind: 'info', title: 'BREWASSIST HELP', text: HELP_TEXT });
+      return;
+    }
+
+    // Start a fresh chat: clear history and customer state.
+    if (command === '/new') {
+      setInput('');
+      if (typeof assistant.reset === 'function') {
+        assistant.reset();
+      }
+      customerEmailRef.current = null;
+      setCustomerEmailLabel(null);
+      sentDecisionsRef.current = new Set();
+      customerQueriesRef.current = [];
+      pendingEmailRef.current = null;
+      emailNeedsSyncRef.current = false;
+
+      pushMessage({ kind: 'message', sender: 'user', text });
+      pushMessage({
+        kind: 'info',
+        title: 'FRESH CUP STARTED',
+        text: 'New chat started. Conversation memory and email state were cleared.',
+      });
+      pushMessage({
+        kind: 'message',
+        sender: 'assistant',
+        text: GREETING,
+        decision: null,
+        emailStatus: null,
+      });
+      return;
+    }
+
+    // Any other slash command is unknown.
+    if (text.startsWith('/')) {
+      setInput('');
+      pushMessage({ kind: 'message', sender: 'user', text });
+      pushMessage({
+        kind: 'info',
+        title: 'UNKNOWN COMMAND',
+        text: 'Unknown command. Type /help to see: /new, /help, /exit.',
+      });
       return;
     }
 
     isBusy.current = true;
     setInput('');
-    addMessage('user', text);
+    pushMessage({ kind: 'message', sender: 'user', text });
     setIsThinking(true);
 
     try {
       const foundEmail = extractEmail(text);
       if (foundEmail) {
         customerEmailRef.current = foundEmail;
+        setCustomerEmailLabel(foundEmail);
       }
 
       // We already have a final decision and are only waiting for the email address.
       if (pendingEmailRef.current) {
         if (!foundEmail) {
-          addMessage(
-            'assistant',
-            'Please share a valid email address (for example, name@example.com) so I can send the refund update.'
-          );
+          pushMessage({
+            kind: 'message',
+            sender: 'assistant',
+            text: 'Please share a valid email address (for example, name@example.com) so I can send the refund update.',
+          });
           return;
         }
 
@@ -140,7 +434,11 @@ export default function App({ assistant }) {
           sessionState: { sentDecisions: sentDecisionsRef.current },
         });
 
-        addMessage('assistant', formatEmailStatus(emailStatus));
+        pushMessage({
+          kind: 'email',
+          text: 'Thanks! Here is the result of the refund email:',
+          emailStatus,
+        });
         return;
       }
 
@@ -158,19 +456,28 @@ export default function App({ assistant }) {
       const reply = await assistant.sendMessage(messageForAssistant);
       const decision = detectDecision(reply);
 
-      // No final decision yet (for example, the assistant asked for missing details).
+      // No final decision yet (for example, BrewAssist asked for missing details).
       if (!decision) {
-        addMessage('assistant', reply);
+        pushMessage({ kind: 'message', sender: 'assistant', text: reply });
         return;
       }
 
       // A final decision needs an email address before any email can be sent.
       if (!customerEmailRef.current) {
-        addMessage('assistant', reply, decision);
-        addMessage(
-          'assistant',
-          'Please share your email address so I can send the refund update.'
-        );
+        pushMessage({
+          kind: 'message',
+          sender: 'assistant',
+          text: reply,
+          decision,
+          emailStatus: null,
+        });
+        pushMessage({
+          kind: 'message',
+          sender: 'assistant',
+          text: 'Please share your email address so I can send the refund update.',
+          decision: null,
+          emailStatus: null,
+        });
         pendingEmailRef.current = {
           decision,
           assistantReply: reply,
@@ -187,47 +494,74 @@ export default function App({ assistant }) {
         sessionState: { sentDecisions: sentDecisionsRef.current },
       });
 
-      addMessage('assistant', reply, decision, emailStatus);
+      pushMessage({
+        kind: 'message',
+        sender: 'assistant',
+        text: reply,
+        decision,
+        emailStatus,
+      });
     } catch (error) {
-      addMessage('assistant', friendlyError(error));
+      pushMessage({
+        kind: 'message',
+        sender: 'assistant',
+        text: friendlyError(error),
+        decision: null,
+        emailStatus: null,
+      });
     } finally {
       isBusy.current = false;
       setIsThinking(false);
     }
   }
 
+  const emailLabel = customerEmailLabel || 'not set';
+
   return (
     <>
       {/* Finished messages are printed permanently above the input area. */}
       <Static items={messages}>
-        {(message) => <Message key={message.id} message={message} />}
+        {(message) => (
+          <Message
+            key={message.id}
+            message={message}
+            width={layout.contentWidth}
+            compact={layout.compact}
+          />
+        )}
       </Static>
 
       {/* This part stays at the bottom and updates while you chat. */}
       <Box flexDirection="column">
-        {isThinking && (
-          <Box marginBottom={1}>
-            <Text color="yellow">Assistant is thinking...</Text>
-          </Box>
-        )}
+        {isThinking && <TypingIndicator width={layout.contentWidth} />}
 
-        <Box>
-          <Text bold color="cyan">
-            You:{' '}
-          </Text>
+        <Box
+          width={layout.contentWidth}
+          borderStyle="round"
+          borderColor={isThinking ? COLORS.latte : COLORS.orange}
+          paddingX={1}
+          flexDirection="row"
+        >
+          <Text bold color={COLORS.orange}>☕ You › </Text>
           <TextInput
             value={input}
             onChange={setInput}
             onSubmit={handleSubmit}
             focus={!isThinking}
-            placeholder={isThinking ? '' : 'Describe your refund request...'}
+            placeholder={isThinking ? '' : 'Ask about your refund... (/help)'}
           />
         </Box>
 
-        <Box marginTop={1}>
-          <Text dimColor>
-            Model: {assistant.model} | Email: {customerEmailRef.current || 'not provided yet'} | Type exit and press Enter to quit.
-          </Text>
+        <Box width={layout.contentWidth} marginTop={1}>
+          {layout.compact ? (
+            <Text color={COLORS.muted}>
+              Model: {assistant.model} • Email: {emailLabel}
+            </Text>
+          ) : (
+            <Text color={COLORS.muted}>
+              Model: {assistant.model} • Email: {emailLabel} • /help • /new • /exit
+            </Text>
+          )}
         </Box>
       </Box>
     </>

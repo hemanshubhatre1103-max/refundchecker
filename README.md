@@ -1,24 +1,36 @@
-# Chai Corner Cafe - Refund Chatbot
+# BrewAssist - Chai Corner Café Refund Chatbot
 
-A terminal refund chatbot built with **React Ink**, the **Gemini API**, and email notifications via **Resend** (or SMTP with Nodemailer).
+**BrewAssist** is a premium café-themed terminal refund chatbot for Chai Corner Café, built with **React Ink**, the **Gemini API**, and email notifications via **Resend** (or SMTP with Nodemailer).
 
 The refund rules are read directly from **`Cafe refund SOP.pdf`** at startup and given to Gemini as its only source of refund rules. No refund rules are hard-coded in the app.
 
 ## What it does
 
-- Starts with: `How can I help you?`
-- Lets you type a message and get a refund decision (`Decision: Approve`, `Decision: Reject`, or `Decision: Ask manager`) based on the SOP.
+- Starts with a coffee-cup ASCII mascot, welcome banner, and the greeting: `How can I help you?`
+- Lets you type a message and get a refund decision based on the SOP:
+  - **Green** `APPROVED` status
+  - **Red** `REJECTED` status
+  - **Orange** `MANAGER REVIEW` status
 - Remembers earlier messages for the whole chat session.
+- Replies in friendly English or Hinglish, depending on what the customer uses.
 - Asks the customer for their email address before sending any email.
 - Sends automatic email notifications when a decision is final:
   - **Approved:** emails the customer that the refund is approved. It clearly says the refund is **not completed yet** and is paid back the same way the customer paid (cash or UPI).
   - **Rejected:** emails the customer with the reason for rejection.
   - **Ask manager:** emails the manager with the refund summary, customer email, and the customer's query.
 - Avoids duplicate emails for the same decision in a session.
-- Shows on screen whether email delivery succeeded, failed, was skipped as a duplicate, or was only simulated.
+- Shows the actual email delivery result on screen (`delivered`, `failed`, `skipped duplicate`, or `simulated`).
+- Has a coffee-themed animated typing indicator and a responsive layout that adapts to narrow terminals.
 - Retries temporary `503 UNAVAILABLE` errors up to 3 times (1s, 2s, 4s waits) and tries another available Gemini Flash model if one exists.
 - If one model's quota is used up (`429`) or a model is not found (`404`), automatically moves to the next available Gemini Flash model.
-- Type `exit` and press Enter to quit.
+
+### Chat commands
+
+| Command | What it does |
+| --- | --- |
+| `/new` | Starts a fresh chat and clears conversation memory and customer email state |
+| `/help` | Shows the help card with all commands |
+| `/exit` | Quits BrewAssist (plain `exit` also works) |
 
 ## Requirements
 
@@ -89,11 +101,11 @@ SMTP_FROM=your-email@gmail.com
 
 If `RESEND_API_KEY` is not set and `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASS` are not set, no real email is sent. The app simulates the email and displays:
 
-`Email: Simulation complete for <address> (no real email sent; no email service is configured).`
+`◌ Email: simulated to <address> (no real email sent — email service not configured).`
 
 If some SMTP settings are present but incomplete (and Resend is not configured), the app shows an email delivery failure explaining what is missing.
 
-## Change the assistant's tone (optional)
+## Change BrewAssist's tone (optional)
 
 Ready-made tones can be selected with one word in `.env`, then restart the app:
 
@@ -146,9 +158,9 @@ These variables apply only to the current PowerShell window. To save them for fu
 | `main.jsx` | Loads `.env`, loads the SOP PDF, checks `GEMINI_API_KEY`, and starts the Ink chat screen. |
 | `env.js` | Loads `.env` from this project folder before other modules run. |
 | `sop.js` | Reads `Cafe refund SOP.pdf` and extracts its text. |
-| `assistant.js` | Picks available Gemini Flash models, builds instructions from the SOP text, retries 503 errors, and remembers the conversation. |
+| `assistant.js` | Picks available Gemini Flash models, builds instructions from the SOP text, supports tone presets, retries 503/429 errors, and remembers the conversation. |
 | `email.js` | Extracts customer emails and sends approval, rejection, or manager notification emails (Resend API, SMTP, or simulation). |
-| `app.jsx` | Terminal chat UI, asks for missing email address, and shows email delivery status. |
+| `app.jsx` | Premium café-themed BrewAssist terminal UI: mascot banner, colored decision cards, animated typing indicator, commands, and email delivery results. |
 
 ## Troubleshooting
 
@@ -159,4 +171,4 @@ These variables apply only to the current PowerShell window. To save them for fu
 - **`MANAGER_EMAIL is not configured`** - Add `MANAGER_EMAIL=...` (or `MANAGER_MAIL=...`) to `.env` or PowerShell.
 - **`Email: Delivery failed - Resend API error: ...`** - Check `RESEND_API_KEY`. If the message says you can only send to your own email address, verify a domain at <https://resend.com/domains> and set `SENDER_MAIL` to an address on that domain.
 - **`Email: Delivery failed` (SMTP)** - Check the SMTP settings. For Gmail, use an App Password, not your normal password, and set `SMTP_FROM` to your Gmail address.
-- **Quit anytime** - Type `exit` and press Enter, or press `Ctrl+C`.
+- **Quit anytime** - Type `/exit` (or `exit`) and press Enter, or press `Ctrl+C`.
