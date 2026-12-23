@@ -20,6 +20,7 @@ The refund rules are read directly from **`Cafe refund SOP.pdf`** at startup and
   - **Ask manager:** emails the manager with the refund summary, customer email, and the customer's query.
 - Avoids duplicate emails for the same decision in a session.
 - Shows the actual email delivery result on screen (`delivered`, `failed`, `skipped duplicate`, or `simulated`).
+- Logs every refund decision to `logs/YYYY-MM-DD.txt` (one line per decision, append-only).
 - Has a coffee-themed animated typing indicator and a responsive layout that adapts to narrow terminals.
 - Retries temporary `503 UNAVAILABLE` errors up to 3 times (1s, 2s, 4s waits) and tries another available Gemini Flash model if one exists.
 - If one model's quota is used up (`429`) or a model is not found (`404`), automatically moves to the next available Gemini Flash model.
@@ -151,6 +152,18 @@ npm.cmd start
 
 These variables apply only to the current PowerShell window. To save them for future windows, run `setx GEMINI_API_KEY "..."` and `setx MANAGER_EMAIL "..."`, then open a new PowerShell window.
 
+## Decision logs
+
+Every time BrewAssist reaches a refund decision, it appends one line to a text file named with today's date inside the `logs/` folder, for example `logs/2026-12-23.txt`:
+
+```text
+2026-12-23 09:05:07 | Customer said: My coffee was cold please refund | Decision: APPROVE | Action: Sent refund approval email to customer name@example.com via Resend.
+```
+
+- Each line contains the date and time, what the customer said, the decision (`APPROVE`, `REJECT`, or `ASK_MANAGER`), and what BrewAssist did (email sent/simulated/failed/skipped, or asked for the customer's email address).
+- New lines are always appended. Existing lines are never deleted or overwritten.
+- The `logs/` folder is created automatically and is ignored by Git (`.gitignore` contains `logs/`), so customer conversations stay on your computer.
+
 ## How the app works
 
 | File | Purpose |
@@ -160,7 +173,8 @@ These variables apply only to the current PowerShell window. To save them for fu
 | `sop.js` | Reads `Cafe refund SOP.pdf` and extracts its text. |
 | `assistant.js` | Picks available Gemini Flash models, builds instructions from the SOP text, supports tone presets, retries 503/429 errors, and remembers the conversation. |
 | `email.js` | Extracts customer emails and sends approval, rejection, or manager notification emails (Resend API, SMTP, or simulation). |
-| `app.jsx` | Premium café-themed BrewAssist terminal UI: mascot banner, colored decision cards, animated typing indicator, commands, and email delivery results. |
+| `logger.js` | Appends one line per refund decision to `logs/YYYY-MM-DD.txt` without deleting earlier lines. |
+| `app.jsx` | Premium café-themed BrewAssist terminal UI: mascot banner, colored decision cards, animated typing indicator, commands, email delivery results, and decision logging. |
 
 ## Troubleshooting
 

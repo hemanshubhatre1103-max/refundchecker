@@ -3,6 +3,7 @@ import { Box, Static, Text, useApp, useWindowSize } from 'ink';
 import TextInput from 'ink-text-input';
 import { detectDecision, friendlyError } from './assistant.js';
 import { extractEmail, sendRefundEmail } from './email.js';
+import { logDecision } from './logger.js';
 
 const GREETING = 'How can I help you?';
 
@@ -139,6 +140,54 @@ function EmailResult({ status }) {
       ✗ Email delivery failed: {status.error || status.reason || 'unknown error'}
     </Text>
   );
+}
+
+const DECISION_EMAIL_LABELS = {
+  APPROVE: 'refund approval',
+  REJECT: 'refund rejection',
+  ASK_MANAGER: 'manager review',
+};
+
+/**
+ * Turns the real email result into a short phrase for the decision log.
+ */
+function describeEmailAction(decision, status) {
+  const emailLabel = DECISION_EMAIL_LABELS[decision] || 'refund';
+
+  if (!status) return 'No email sent.';
+
+  if (status.skipped && status.reason === 'duplicate') {
+    return `Email skipped (${emailLabel} notification was already sent for this decision in this session).`;
+  }
+
+  if (status.sent && status.simulated) {
+    return `Simulated ${emailLabel} email to ${status.recipient} (no real email sent — email service not configured).`;
+  }
+
+  if (status.sent) {
+    const via =
+      status.provider === 'resend'
+        ? 'Resend'
+        : status.provider === 'smtp'
+          ? 'SMTP'
+          : '';
+    const target = status.isManagerNotification ? 'manager' : 'customer';
+    return `Sent ${emailLabel} email to ${target} ${status.recipient}${via ? ` via ${via}` : ''}.`;
+  }
+
+  return `Email delivery failed${status.recipient ? ` for ${status.recipient}` : ''}: ${status.error || status.reason || 'unknown error'}`;
+}
+
+/**
+ * Appends one line for a decision to logs/YYYY-MM-DD.txt.
+ * A logging problem never interrupts the chat or email flow.
+ */
+async function recordDecision({ customerSaid, decision, action, logsDir }) {
+  try {
+    await logDecision({ customerSaid, decision, action, logsDir });
+  } catch {
+    // Ignore log write errors so the customer still gets their answer.
+  }
 }
 
 function decisionStyle(decision) {
@@ -299,7 +348,7 @@ function TypingIndicator({ width }) {
   );
 }
 
-export default function App({ assistant }) {
+export default function App({ assistant, logsDir }) {
   const { exit } = useApp();
   const { columns } = useWindowSize();
   const layout = getLayout(columns);
@@ -434,6 +483,8 @@ export default function App({ assistant }) {
           sessionState: { sentDecisions: sentDecisionsRef.current },
         });
 
+        // The decision line was already logged when the decision was made.
+        // This follow-up only shows/sends the email for that same decision.
         pushMessage({
           kind: 'email',
           text: 'Thanks! Here is the result of the refund email:',
@@ -462,8 +513,17 @@ export default function App({ assistant }) {
         return;
       }
 
+      const customerSaid = customerQueriesRef.current.join(' | ');
+
       // A final decision needs an email address before any email can be sent.
       if (!customerEmailRef.current) {
+        await recordDecision({
+          customerSaid,
+          decision,
+          action: `Showed decision (${DECISION_EMAIL_LABELS[decision] || 'refund'}); asked customer for email address; email not sent yet.`,
+          logsDir,
+        });
+
         pushMessage({
           kind: 'message',
           sender: 'assistant',
@@ -492,6 +552,13 @@ export default function App({ assistant }) {
         assistantReply: reply,
         customerQuery: customerQueriesRef.current.join('\n'),
         sessionState: { sentDecisions: sentDecisionsRef.current },
+      });
+
+      await recordDecision({
+        customerSaid,
+        decision,
+        action: describeEmailAction(decision, emailStatus),
+        logsDir,
       });
 
       pushMessage({
