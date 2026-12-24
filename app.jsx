@@ -23,15 +23,9 @@ const COLORS = {
 const SPINNER_FRAMES = ['◐', '◓', '◑', '◒'];
 const STEAM_FRAMES = ['·  ·  ·', ' · · · ', '·  ·  ·'];
 
-// Frames for the persistent animated coffee-cup icon shown near the input.
-const MASCOT_STEAM_FRAMES = [
-  ['   ( ( (', '    ) ) )'],
-  ['    ( ( (', '   ) ) )'],
-  ['   ( ( (', '     ) ) )'],
-  ['  ( ( (', '     ) ) )'],
-];
-const MASCOT_HANDLE_FRAMES = ['  ~', ' ~ ', '~  ', ' ~ '];
-const MINI_STEAM_FRAMES = ['  ( ( (', ' ( ( ( ', '  ( ( (', '   ( ( ('];
+// Frames for the persistent animated transformer-style robot icon.
+const ROBOT_ANTENNA_FRAMES = ['-+-', '-*-', '-o-', '-*-'];
+const ROBOT_CORE_FRAMES = ['[*]', '[#]', '[+]', '[#]'];
 
 const HELP_TEXT = [
   '/new    Start a fresh chat (clears conversation memory)',
@@ -56,27 +50,27 @@ function getLayout(columns) {
 }
 
 /**
- * Custom coffee cup mascot made with plain ASCII characters.
+ * Friendly transformer-style robot mascot made with plain ASCII characters.
  */
-function CoffeeMascot() {
+function RobotMascot() {
   return (
     <Box flexDirection="column">
-      <Text color={COLORS.cream}>       ( ( (</Text>
-      <Text color={COLORS.cream}>        ) ) )</Text>
-      <Text color={COLORS.orange}>     .-----------.</Text>
+      <Text color={COLORS.amber}>       .-+-.</Text>
+      <Text color={COLORS.cream}>      /     \</Text>
       <Text color={COLORS.orange}>
-        {'     |  '}
-        <Text bold color={COLORS.cream}>BREW</Text>
-        {'     |]'}
+        {"   .-' "}
+        <Text bold color={COLORS.cream}>o   o</Text>
+        {" '-."}
       </Text>
+      <Text color={COLORS.orange}>   |     ^     |</Text>
+      <Text color={COLORS.orange}>   '-----------'</Text>
       <Text color={COLORS.orange}>
-        {'     |  '}
-        <Text bold color={COLORS.cream}>ASSIST</Text>
-        {'   |  ~'}
+        {'    /|  '}
+        <Text bold color={COLORS.cream}>[*]</Text>
+        {'  |\\'}
       </Text>
-      <Text color={COLORS.orange}>     |           |</Text>
-      <Text color={COLORS.orange}>     '-----------'</Text>
-      <Text color={COLORS.latte}>      (___________)</Text>
+      <Text color={COLORS.orange}>   / |  /_\  | \</Text>
+      <Text color={COLORS.latte}>     '-------'</Text>
     </Box>
   );
 }
@@ -97,7 +91,7 @@ function WelcomeBanner({ width, compact }) {
       alignItems={compact ? 'flex-start' : 'center'}
     >
       <Box marginRight={compact ? 0 : 4} marginBottom={compact ? 1 : 0}>
-        <CoffeeMascot />
+        <RobotMascot />
       </Box>
       <Box flexDirection="column">
         <Text bold color={COLORS.cream}>BrewAssist</Text>
@@ -336,10 +330,11 @@ function Message({ message, width, compact }) {
 }
 
 /**
- * Persistent animated coffee-cup icon. Steam rises, the handle puff moves,
- * and the animation speeds up while BrewAssist is brewing a reply.
+ * Persistent animated transformer-style robot icon. The antenna and chest
+ * core pulse, the eyes blink (and widen while thinking), and the animation
+ * speeds up while BrewAssist is brewing a reply.
  */
-function AnimatedCoffeeMascot({ compact = false, active = false }) {
+function AnimatedRobotMascot({ compact = false, active = false }) {
   const [frame, setFrame] = useState(0);
 
   useEffect(() => {
@@ -350,43 +345,47 @@ function AnimatedCoffeeMascot({ compact = false, active = false }) {
     return () => clearInterval(timer);
   }, [active]);
 
-  const handle = MASCOT_HANDLE_FRAMES[frame % MASCOT_HANDLE_FRAMES.length];
+  const antenna = ROBOT_ANTENNA_FRAMES[frame % ROBOT_ANTENNA_FRAMES.length];
+  const core = ROBOT_CORE_FRAMES[frame % ROBOT_CORE_FRAMES.length];
+  const blinking = frame % 8 === 0;
+  const eyes = blinking ? '-   -' : active ? 'O   O' : 'o   o';
+  const miniEyes = blinking ? '- -' : active ? 'O O' : 'o o';
 
   if (compact) {
     return (
       <Box flexDirection="column">
         <Box>
-          <Text color={COLORS.cream}>
-            {MINI_STEAM_FRAMES[frame % MINI_STEAM_FRAMES.length]}
-          </Text>
-          <Text bold color={COLORS.orange}>  BrewAssist</Text>
+          <Text color={COLORS.amber}>{`   .${antenna}.`}</Text>
+          <Text bold color={COLORS.orange}>   BrewAssist</Text>
         </Box>
-        <Text color={COLORS.orange}>{`  \\_____/]${handle}`}</Text>
+        <Box>
+          <Text color={COLORS.orange}>  /|</Text>
+          <Text bold color={COLORS.orange}>{miniEyes}</Text>
+          <Text color={COLORS.orange}>{'|\\'}</Text>
+          <Text bold color={COLORS.cream}>{`   ${core}`}</Text>
+        </Box>
       </Box>
     );
   }
 
-  const steam = MASCOT_STEAM_FRAMES[frame % MASCOT_STEAM_FRAMES.length];
-
   return (
     <Box flexDirection="column">
-      <Text color={COLORS.cream}>{steam[0]}</Text>
-      <Text color={COLORS.cream}>{steam[1]}</Text>
-      <Text color={COLORS.orange}>  .-----------.</Text>
+      <Text color={COLORS.amber}>{`       .${antenna}.`}</Text>
+      <Text color={COLORS.cream}>      /     \</Text>
       <Text color={COLORS.orange}>
-        {'  |  '}
-        <Text bold color={COLORS.cream}>BREW</Text>
-        {'     |]'}
+        {"   .-' "}
+        <Text bold color={COLORS.cream}>{eyes}</Text>
+        {" '-."}
       </Text>
+      <Text color={COLORS.orange}>   |     ^     |</Text>
+      <Text color={COLORS.orange}>   '-----------'</Text>
       <Text color={COLORS.orange}>
-        {'  |  '}
-        <Text bold color={COLORS.cream}>ASSIST</Text>
-        {'   |'}
-        <Text color={COLORS.latte}>{handle}</Text>
+        {'    /|  '}
+        <Text bold color={COLORS.cream}>{core}</Text>
+        {'  |\\'}
       </Text>
-      <Text color={COLORS.orange}>  |           |</Text>
-      <Text color={COLORS.orange}>  '-----------'</Text>
-      <Text color={COLORS.latte}>   (___________)</Text>
+      <Text color={COLORS.orange}>   / |  /_\  | \</Text>
+      <Text color={COLORS.latte}>     '-------'</Text>
     </Box>
   );
 }
@@ -650,7 +649,7 @@ export default function App({ assistant, logsDir }) {
 
   const emailLabel = customerEmailLabel || 'not set';
 
-  // Leave room for the animated mascot beside the input on wide terminals.
+  // Leave room for the animated robot icon beside the input on wide terminals.
   const inputWidth = layout.compact
     ? layout.contentWidth
     : Math.max(30, layout.contentWidth - 24);
@@ -693,7 +692,7 @@ export default function App({ assistant, logsDir }) {
         {layout.compact ? (
           <>
             <Box marginBottom={1}>
-              <AnimatedCoffeeMascot compact active={isThinking} />
+              <AnimatedRobotMascot compact active={isThinking} />
             </Box>
             {isThinking && <TypingIndicator width={inputWidth} />}
             {inputBox}
@@ -701,7 +700,7 @@ export default function App({ assistant, logsDir }) {
         ) : (
           <Box flexDirection="row" alignItems="flex-end">
             <Box marginRight={2}>
-              <AnimatedCoffeeMascot active={isThinking} />
+              <AnimatedRobotMascot active={isThinking} />
             </Box>
             <Box flexDirection="column" width={inputWidth}>
               {isThinking && <TypingIndicator width={inputWidth} />}
