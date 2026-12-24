@@ -1,5 +1,9 @@
 # BrewAssist - Chai Corner Café Refund Chatbot
 
+<p align="center">
+  <img src="assets/brewassist-icon.gif" alt="BrewAssist animated coffee cup icon" width="180" />
+</p>
+
 **BrewAssist** is a premium café-themed terminal refund chatbot for Chai Corner Café, built with **React Ink**, the **Gemini API**, and email notifications via **Resend** (or SMTP with Nodemailer).
 
 The refund rules are read directly from **`Cafe refund SOP.pdf`** at startup and given to Gemini as its only source of refund rules. No refund rules are hard-coded in the app.
@@ -7,6 +11,7 @@ The refund rules are read directly from **`Cafe refund SOP.pdf`** at startup and
 ## What it does
 
 - Starts with a coffee-cup ASCII mascot, welcome banner, and the greeting: `How can I help you?`
+- Shows an animated coffee-cup ASCII icon near the input box (rising steam, moving handle puff, gentle bob) that speeds up while BrewAssist is typing. A compact mini version appears on narrow terminals.
 - Lets you type a message and get a refund decision based on the SOP:
   - **Green** `APPROVED` status
   - **Red** `REJECTED` status
@@ -164,6 +169,16 @@ Every time BrewAssist reaches a refund decision, it appends one line to a text f
 - New lines are always appended. Existing lines are never deleted or overwritten.
 - The `logs/` folder is created automatically and is ignored by Git (`.gitignore` contains `logs/`), so customer conversations stay on your computer.
 
+## Brand assets
+
+The `assets/` folder contains ready-to-use BrewAssist icons in the same coffee brown, cream and orange palette:
+
+| File | Use |
+| --- | --- |
+| `assets/brewassist-icon.gif` | Looping animated coffee-cup icon (384×384, 24 frames, transparent rounded corners) |
+| `assets/brewassist-icon.png` | Static high-resolution logo (512×512) |
+| `assets/brewassist-icon.svg` | Scalable animated SVG that loops in any browser |
+
 ## How the app works
 
 | File | Purpose |
@@ -174,7 +189,8 @@ Every time BrewAssist reaches a refund decision, it appends one line to a text f
 | `assistant.js` | Picks available Gemini Flash models, builds instructions from the SOP text, supports tone presets, retries 503/429 errors, and remembers the conversation. |
 | `email.js` | Extracts customer emails and sends approval, rejection, or manager notification emails (Resend API, SMTP, or simulation). |
 | `logger.js` | Appends one line per refund decision to `logs/YYYY-MM-DD.txt` without deleting earlier lines. |
-| `app.jsx` | Premium café-themed BrewAssist terminal UI: mascot banner, colored decision cards, animated typing indicator, commands, email delivery results, and decision logging. |
+| `app.jsx` | Premium café-themed BrewAssist terminal UI: mascot banner, animated coffee-cup icon, colored decision cards, animated typing indicator, commands, email delivery results, and decision logging. |
+| `assets/` | Animated GIF, static PNG, and animated SVG BrewAssist logos. |
 
 ## Troubleshooting
 

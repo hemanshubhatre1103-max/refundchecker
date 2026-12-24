@@ -23,6 +23,16 @@ const COLORS = {
 const SPINNER_FRAMES = ['◐', '◓', '◑', '◒'];
 const STEAM_FRAMES = ['·  ·  ·', ' · · · ', '·  ·  ·'];
 
+// Frames for the persistent animated coffee-cup icon shown near the input.
+const MASCOT_STEAM_FRAMES = [
+  ['   ( ( (', '    ) ) )'],
+  ['    ( ( (', '   ) ) )'],
+  ['   ( ( (', '     ) ) )'],
+  ['  ( ( (', '     ) ) )'],
+];
+const MASCOT_HANDLE_FRAMES = ['  ~', ' ~ ', '~  ', ' ~ '];
+const MINI_STEAM_FRAMES = ['  ( ( (', ' ( ( ( ', '  ( ( (', '   ( ( ('];
+
 const HELP_TEXT = [
   '/new    Start a fresh chat (clears conversation memory)',
   '/help   Show this help',
@@ -326,6 +336,62 @@ function Message({ message, width, compact }) {
 }
 
 /**
+ * Persistent animated coffee-cup icon. Steam rises, the handle puff moves,
+ * and the animation speeds up while BrewAssist is brewing a reply.
+ */
+function AnimatedCoffeeMascot({ compact = false, active = false }) {
+  const [frame, setFrame] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(
+      () => setFrame((value) => value + 1),
+      active ? 110 : 170
+    );
+    return () => clearInterval(timer);
+  }, [active]);
+
+  const handle = MASCOT_HANDLE_FRAMES[frame % MASCOT_HANDLE_FRAMES.length];
+
+  if (compact) {
+    return (
+      <Box flexDirection="column">
+        <Box>
+          <Text color={COLORS.cream}>
+            {MINI_STEAM_FRAMES[frame % MINI_STEAM_FRAMES.length]}
+          </Text>
+          <Text bold color={COLORS.orange}>  BrewAssist</Text>
+        </Box>
+        <Text color={COLORS.orange}>{`  \\_____/]${handle}`}</Text>
+      </Box>
+    );
+  }
+
+  const steam = MASCOT_STEAM_FRAMES[frame % MASCOT_STEAM_FRAMES.length];
+
+  return (
+    <Box flexDirection="column">
+      <Text color={COLORS.cream}>{steam[0]}</Text>
+      <Text color={COLORS.cream}>{steam[1]}</Text>
+      <Text color={COLORS.orange}>  .-----------.</Text>
+      <Text color={COLORS.orange}>
+        {'  |  '}
+        <Text bold color={COLORS.cream}>BREW</Text>
+        {'     |]'}
+      </Text>
+      <Text color={COLORS.orange}>
+        {'  |  '}
+        <Text bold color={COLORS.cream}>ASSIST</Text>
+        {'   |'}
+        <Text color={COLORS.latte}>{handle}</Text>
+      </Text>
+      <Text color={COLORS.orange}>  |           |</Text>
+      <Text color={COLORS.orange}>  '-----------'</Text>
+      <Text color={COLORS.latte}>   (___________)</Text>
+    </Box>
+  );
+}
+
+/**
  * Animated coffee-themed typing indicator while Gemini is replying.
  */
 function TypingIndicator({ width }) {
@@ -584,6 +650,30 @@ export default function App({ assistant, logsDir }) {
 
   const emailLabel = customerEmailLabel || 'not set';
 
+  // Leave room for the animated mascot beside the input on wide terminals.
+  const inputWidth = layout.compact
+    ? layout.contentWidth
+    : Math.max(30, layout.contentWidth - 24);
+
+  const inputBox = (
+    <Box
+      width={inputWidth}
+      borderStyle="round"
+      borderColor={isThinking ? COLORS.latte : COLORS.orange}
+      paddingX={1}
+      flexDirection="row"
+    >
+      <Text bold color={COLORS.orange}>☕ You › </Text>
+      <TextInput
+        value={input}
+        onChange={setInput}
+        onSubmit={handleSubmit}
+        focus={!isThinking}
+        placeholder={isThinking ? '' : 'Ask about your refund... (/help)'}
+      />
+    </Box>
+  );
+
   return (
     <>
       {/* Finished messages are printed permanently above the input area. */}
@@ -599,25 +689,26 @@ export default function App({ assistant, logsDir }) {
       </Static>
 
       {/* This part stays at the bottom and updates while you chat. */}
-      <Box flexDirection="column">
-        {isThinking && <TypingIndicator width={layout.contentWidth} />}
-
-        <Box
-          width={layout.contentWidth}
-          borderStyle="round"
-          borderColor={isThinking ? COLORS.latte : COLORS.orange}
-          paddingX={1}
-          flexDirection="row"
-        >
-          <Text bold color={COLORS.orange}>☕ You › </Text>
-          <TextInput
-            value={input}
-            onChange={setInput}
-            onSubmit={handleSubmit}
-            focus={!isThinking}
-            placeholder={isThinking ? '' : 'Ask about your refund... (/help)'}
-          />
-        </Box>
+      <Box flexDirection="column" width={layout.contentWidth}>
+        {layout.compact ? (
+          <>
+            <Box marginBottom={1}>
+              <AnimatedCoffeeMascot compact active={isThinking} />
+            </Box>
+            {isThinking && <TypingIndicator width={inputWidth} />}
+            {inputBox}
+          </>
+        ) : (
+          <Box flexDirection="row" alignItems="flex-end">
+            <Box marginRight={2}>
+              <AnimatedCoffeeMascot active={isThinking} />
+            </Box>
+            <Box flexDirection="column" width={inputWidth}>
+              {isThinking && <TypingIndicator width={inputWidth} />}
+              {inputBox}
+            </Box>
+          </Box>
+        )}
 
         <Box width={layout.contentWidth} marginTop={1}>
           {layout.compact ? (
