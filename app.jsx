@@ -23,8 +23,25 @@ const COLORS = {
 const SPINNER_FRAMES = ['◐', '◓', '◑', '◒'];
 const STEAM_FRAMES = ['·  ·  ·', ' · · · ', '·  ·  ·'];
 
-// Frames for the persistent animated panda icon shown near the input.
-const PANDA_SPARKLE_FRAMES = ['  *', '  +', '   ', '  +'];
+// Frames for the persistent animated jelly icon shown near the input.
+const JELLY_SPARKLE_FRAMES = ['  *', '  +', '   ', '  +'];
+const JELLY_ROW_WEIGHTS = [2, 2, 1, 1, 1, 0, 0, 0];
+
+function shiftLine(line, offset) {
+  if (offset > 0) {
+    return `${' '.repeat(offset)}${line}`;
+  }
+  if (offset < 0) {
+    let removed = 0;
+    let index = 0;
+    while (index < line.length && line[index] === ' ' && removed < -offset) {
+      index += 1;
+      removed += 1;
+    }
+    return line.slice(index);
+  }
+  return line;
+}
 
 const HELP_TEXT = [
   '/new    Start a fresh chat (clears conversation memory)',
@@ -49,34 +66,29 @@ function getLayout(columns) {
 }
 
 /**
- * Friendly panda mascot made with plain ASCII characters.
+ * Wobbly jelly mascot made with plain ASCII characters.
  */
-function PandaMascot() {
+function JellyMascot() {
   return (
     <Box flexDirection="column">
-      <Text color={COLORS.coffee}>   .--.       .--.</Text>
-      <Text color={COLORS.cream}>{'  /    \\_____/    \\'}</Text>
-      <Text color={COLORS.cream}>
-        {'  |   '}
-        <Text color={COLORS.coffee}>.-.</Text>
-        {'   '}
-        <Text color={COLORS.coffee}>.-.</Text>
+      <Text color={COLORS.amber}>    .-~~~~~~-.</Text>
+      <Text color={COLORS.orange}>{"  .'            '."}</Text>
+      <Text color={COLORS.orange}>
+        {' |   '}
+        <Text bold color={COLORS.cream}>o</Text>
+        {'       '}
+        <Text bold color={COLORS.cream}>o</Text>
         {'   |'}
       </Text>
-      <Text color={COLORS.cream}>
-        {'  |  ( '}
-        <Text bold color={COLORS.orange}>o</Text>
-        {' ) ( '}
-        <Text bold color={COLORS.orange}>o</Text>
-        {' )  |'}
-      </Text>
-      <Text color={COLORS.cream}>
-        {'  |     '}
-        <Text color={COLORS.orange}>{'\\___/'}</Text>
+      <Text color={COLORS.orange}>
+        {' |     '}
+        <Text bold color={COLORS.cream}>{'\\___/'}</Text>
         {'     |'}
       </Text>
-      <Text color={COLORS.cream}>{'  \\               /'}</Text>
-      <Text color={COLORS.latte}>{"  '---------------'"}</Text>
+      <Text color={COLORS.orange}> |               |</Text>
+      <Text color={COLORS.orange}>{' \\               /'}</Text>
+      <Text color={COLORS.amber}>{"  '.____________.'"}</Text>
+      <Text color={COLORS.latte}>{` (${'_'.repeat(15)})`}</Text>
     </Box>
   );
 }
@@ -97,7 +109,7 @@ function WelcomeBanner({ width, compact }) {
       alignItems={compact ? 'flex-start' : 'center'}
     >
       <Box marginRight={compact ? 0 : 4} marginBottom={compact ? 1 : 0}>
-        <PandaMascot />
+        <JellyMascot />
       </Box>
       <Box flexDirection="column">
         <Text bold color={COLORS.cream}>BrewAssist</Text>
@@ -336,11 +348,11 @@ function Message({ message, width, compact }) {
 }
 
 /**
- * Persistent animated panda icon. The eyes blink (and widen while thinking),
- * the mouth opens while BrewAssist is typing, a small sparkle twinkles, and
- * the animation speeds up while BrewAssist is brewing a reply.
+ * Persistent animated jelly icon. Its top rows wobble like jelly, the eyes
+ * blink (and widen while thinking), the mouth opens while BrewAssist is
+ * typing, a small sparkle twinkles, and the wobble speeds up while brewing.
  */
-function AnimatedPandaMascot({ compact = false, active = false }) {
+function AnimatedJellyMascot({ compact = false, active = false }) {
   const [frame, setFrame] = useState(0);
 
   useEffect(() => {
@@ -354,55 +366,58 @@ function AnimatedPandaMascot({ compact = false, active = false }) {
   const blinking = frame % 8 === 0;
   const eyeChar = blinking ? '-' : active ? 'O' : 'o';
   const mouth = active ? '\\ o /' : '\\___/';
-  const sparkle = PANDA_SPARKLE_FRAMES[frame % PANDA_SPARKLE_FRAMES.length];
+  const sparkle = JELLY_SPARKLE_FRAMES[frame % JELLY_SPARKLE_FRAMES.length];
+  const speed = active ? 0.9 : 0.55;
+  const offsets = JELLY_ROW_WEIGHTS.map((weight, row) =>
+    weight === 0
+      ? 0
+      : Math.round(Math.sin(frame * speed + row * 0.55) * weight)
+  );
 
   if (compact) {
     return (
       <Box flexDirection="column">
         <Box>
-          <Text color={COLORS.coffee}>  .--..--.</Text>
-          <Text bold color={COLORS.orange}>  BrewAssist</Text>
+          <Text color={COLORS.amber}>  .-~~-.</Text>
+          <Text bold color={COLORS.orange}>   BrewAssist</Text>
         </Box>
         <Box>
-          <Text color={COLORS.cream}>  (</Text>
-          <Text bold color={COLORS.orange}>{eyeChar}</Text>
-          <Text color={COLORS.cream}>{'    '}</Text>
-          <Text bold color={COLORS.orange}>{eyeChar}</Text>
-          <Text color={COLORS.cream}>)</Text>
+          <Text color={COLORS.orange}>  (</Text>
+          <Text bold color={COLORS.cream}>{eyeChar}</Text>
+          <Text color={COLORS.orange}>{'    '}</Text>
+          <Text bold color={COLORS.cream}>{eyeChar}</Text>
+          <Text color={COLORS.orange}>)</Text>
         </Box>
-        <Text color={COLORS.orange}>{`   ${active ? '\\ -- /' : '\\____/'}`}</Text>
+        <Text color={COLORS.orange}>{`   ${mouth}`}</Text>
       </Box>
     );
   }
 
   return (
     <Box flexDirection="column">
-      <Box>
-        <Text color={COLORS.coffee}>   .--.       .--.</Text>
+      <Text color={COLORS.amber}>
+        {shiftLine('    .-~~~~~~-.', offsets[0])}
         <Text color={COLORS.amber}>{sparkle}</Text>
-      </Box>
-      <Text color={COLORS.cream}>{'  /    \\_____/    \\'}</Text>
-      <Text color={COLORS.cream}>
-        {'  |   '}
-        <Text color={COLORS.coffee}>.-.</Text>
-        {'   '}
-        <Text color={COLORS.coffee}>.-.</Text>
+      </Text>
+      <Text color={COLORS.orange}>
+        {shiftLine("  .'            '.", offsets[1])}
+      </Text>
+      <Text color={COLORS.orange}>
+        {`${' '.repeat(Math.max(0, 1 + offsets[2]))}|   `}
+        <Text bold color={COLORS.cream}>{eyeChar}</Text>
+        {'       '}
+        <Text bold color={COLORS.cream}>{eyeChar}</Text>
         {'   |'}
       </Text>
-      <Text color={COLORS.cream}>
-        {'  |  ( '}
-        <Text bold color={COLORS.orange}>{eyeChar}</Text>
-        {' ) ( '}
-        <Text bold color={COLORS.orange}>{eyeChar}</Text>
-        {' )  |'}
-      </Text>
-      <Text color={COLORS.cream}>
-        {'  |     '}
-        <Text color={COLORS.orange}>{mouth}</Text>
+      <Text color={COLORS.orange}>
+        {`${' '.repeat(Math.max(0, 1 + offsets[3]))}|     `}
+        <Text bold color={COLORS.cream}>{mouth}</Text>
         {'     |'}
       </Text>
-      <Text color={COLORS.cream}>{'  \\               /'}</Text>
-      <Text color={COLORS.latte}>{"  '---------------'"}</Text>
+      <Text color={COLORS.orange}>{shiftLine(' |               |', offsets[4])}</Text>
+      <Text color={COLORS.orange}>{' \\               /'}</Text>
+      <Text color={COLORS.amber}>{"  '.____________.'"}</Text>
+      <Text color={COLORS.latte}>{` (${'_'.repeat(15)})`}</Text>
     </Box>
   );
 }
@@ -666,7 +681,7 @@ export default function App({ assistant, logsDir }) {
 
   const emailLabel = customerEmailLabel || 'not set';
 
-  // Leave room for the animated panda icon beside the input on wide terminals.
+  // Leave room for the animated jelly icon beside the input on wide terminals.
   const inputWidth = layout.compact
     ? layout.contentWidth
     : Math.max(30, layout.contentWidth - 24);
@@ -709,7 +724,7 @@ export default function App({ assistant, logsDir }) {
         {layout.compact ? (
           <>
             <Box marginBottom={1}>
-              <AnimatedPandaMascot compact active={isThinking} />
+              <AnimatedJellyMascot compact active={isThinking} />
             </Box>
             {isThinking && <TypingIndicator width={inputWidth} />}
             {inputBox}
@@ -717,7 +732,7 @@ export default function App({ assistant, logsDir }) {
         ) : (
           <Box flexDirection="row" alignItems="flex-end">
             <Box marginRight={2}>
-              <AnimatedPandaMascot active={isThinking} />
+              <AnimatedJellyMascot active={isThinking} />
             </Box>
             <Box flexDirection="column" width={inputWidth}>
               {isThinking && <TypingIndicator width={inputWidth} />}
