@@ -23,9 +23,8 @@ const COLORS = {
 const SPINNER_FRAMES = ['◐', '◓', '◑', '◒'];
 const STEAM_FRAMES = ['·  ·  ·', ' · · · ', '·  ·  ·'];
 
-// Frames for the persistent animated transformer-style robot icon.
-const ROBOT_ANTENNA_FRAMES = ['-+-', '-*-', '-o-', '-*-'];
-const ROBOT_CORE_FRAMES = ['[*]', '[#]', '[+]', '[#]'];
+// Frames for the persistent animated panda icon shown near the input.
+const PANDA_SPARKLE_FRAMES = ['  *', '  +', '   ', '  +'];
 
 const HELP_TEXT = [
   '/new    Start a fresh chat (clears conversation memory)',
@@ -50,27 +49,34 @@ function getLayout(columns) {
 }
 
 /**
- * Friendly transformer-style robot mascot made with plain ASCII characters.
+ * Friendly panda mascot made with plain ASCII characters.
  */
-function RobotMascot() {
+function PandaMascot() {
   return (
     <Box flexDirection="column">
-      <Text color={COLORS.amber}>       .-+-.</Text>
-      <Text color={COLORS.cream}>      /     \</Text>
-      <Text color={COLORS.orange}>
-        {"   .-' "}
-        <Text bold color={COLORS.cream}>o   o</Text>
-        {" '-."}
+      <Text color={COLORS.coffee}>   .--.       .--.</Text>
+      <Text color={COLORS.cream}>{'  /    \\_____/    \\'}</Text>
+      <Text color={COLORS.cream}>
+        {'  |   '}
+        <Text color={COLORS.coffee}>.-.</Text>
+        {'   '}
+        <Text color={COLORS.coffee}>.-.</Text>
+        {'   |'}
       </Text>
-      <Text color={COLORS.orange}>   |     ^     |</Text>
-      <Text color={COLORS.orange}>   '-----------'</Text>
-      <Text color={COLORS.orange}>
-        {'    /|  '}
-        <Text bold color={COLORS.cream}>[*]</Text>
-        {'  |\\'}
+      <Text color={COLORS.cream}>
+        {'  |  ( '}
+        <Text bold color={COLORS.orange}>o</Text>
+        {' ) ( '}
+        <Text bold color={COLORS.orange}>o</Text>
+        {' )  |'}
       </Text>
-      <Text color={COLORS.orange}>   / |  /_\  | \</Text>
-      <Text color={COLORS.latte}>     '-------'</Text>
+      <Text color={COLORS.cream}>
+        {'  |     '}
+        <Text color={COLORS.orange}>{'\\___/'}</Text>
+        {'     |'}
+      </Text>
+      <Text color={COLORS.cream}>{'  \\               /'}</Text>
+      <Text color={COLORS.latte}>{"  '---------------'"}</Text>
     </Box>
   );
 }
@@ -91,7 +97,7 @@ function WelcomeBanner({ width, compact }) {
       alignItems={compact ? 'flex-start' : 'center'}
     >
       <Box marginRight={compact ? 0 : 4} marginBottom={compact ? 1 : 0}>
-        <RobotMascot />
+        <PandaMascot />
       </Box>
       <Box flexDirection="column">
         <Text bold color={COLORS.cream}>BrewAssist</Text>
@@ -330,11 +336,11 @@ function Message({ message, width, compact }) {
 }
 
 /**
- * Persistent animated transformer-style robot icon. The antenna and chest
- * core pulse, the eyes blink (and widen while thinking), and the animation
- * speeds up while BrewAssist is brewing a reply.
+ * Persistent animated panda icon. The eyes blink (and widen while thinking),
+ * the mouth opens while BrewAssist is typing, a small sparkle twinkles, and
+ * the animation speeds up while BrewAssist is brewing a reply.
  */
-function AnimatedRobotMascot({ compact = false, active = false }) {
+function AnimatedPandaMascot({ compact = false, active = false }) {
   const [frame, setFrame] = useState(0);
 
   useEffect(() => {
@@ -345,47 +351,58 @@ function AnimatedRobotMascot({ compact = false, active = false }) {
     return () => clearInterval(timer);
   }, [active]);
 
-  const antenna = ROBOT_ANTENNA_FRAMES[frame % ROBOT_ANTENNA_FRAMES.length];
-  const core = ROBOT_CORE_FRAMES[frame % ROBOT_CORE_FRAMES.length];
   const blinking = frame % 8 === 0;
-  const eyes = blinking ? '-   -' : active ? 'O   O' : 'o   o';
-  const miniEyes = blinking ? '- -' : active ? 'O O' : 'o o';
+  const eyeChar = blinking ? '-' : active ? 'O' : 'o';
+  const mouth = active ? '\\ o /' : '\\___/';
+  const sparkle = PANDA_SPARKLE_FRAMES[frame % PANDA_SPARKLE_FRAMES.length];
 
   if (compact) {
     return (
       <Box flexDirection="column">
         <Box>
-          <Text color={COLORS.amber}>{`   .${antenna}.`}</Text>
-          <Text bold color={COLORS.orange}>   BrewAssist</Text>
+          <Text color={COLORS.coffee}>  .--..--.</Text>
+          <Text bold color={COLORS.orange}>  BrewAssist</Text>
         </Box>
         <Box>
-          <Text color={COLORS.orange}>  /|</Text>
-          <Text bold color={COLORS.orange}>{miniEyes}</Text>
-          <Text color={COLORS.orange}>{'|\\'}</Text>
-          <Text bold color={COLORS.cream}>{`   ${core}`}</Text>
+          <Text color={COLORS.cream}>  (</Text>
+          <Text bold color={COLORS.orange}>{eyeChar}</Text>
+          <Text color={COLORS.cream}>{'    '}</Text>
+          <Text bold color={COLORS.orange}>{eyeChar}</Text>
+          <Text color={COLORS.cream}>)</Text>
         </Box>
+        <Text color={COLORS.orange}>{`   ${active ? '\\ -- /' : '\\____/'}`}</Text>
       </Box>
     );
   }
 
   return (
     <Box flexDirection="column">
-      <Text color={COLORS.amber}>{`       .${antenna}.`}</Text>
-      <Text color={COLORS.cream}>      /     \</Text>
-      <Text color={COLORS.orange}>
-        {"   .-' "}
-        <Text bold color={COLORS.cream}>{eyes}</Text>
-        {" '-."}
+      <Box>
+        <Text color={COLORS.coffee}>   .--.       .--.</Text>
+        <Text color={COLORS.amber}>{sparkle}</Text>
+      </Box>
+      <Text color={COLORS.cream}>{'  /    \\_____/    \\'}</Text>
+      <Text color={COLORS.cream}>
+        {'  |   '}
+        <Text color={COLORS.coffee}>.-.</Text>
+        {'   '}
+        <Text color={COLORS.coffee}>.-.</Text>
+        {'   |'}
       </Text>
-      <Text color={COLORS.orange}>   |     ^     |</Text>
-      <Text color={COLORS.orange}>   '-----------'</Text>
-      <Text color={COLORS.orange}>
-        {'    /|  '}
-        <Text bold color={COLORS.cream}>{core}</Text>
-        {'  |\\'}
+      <Text color={COLORS.cream}>
+        {'  |  ( '}
+        <Text bold color={COLORS.orange}>{eyeChar}</Text>
+        {' ) ( '}
+        <Text bold color={COLORS.orange}>{eyeChar}</Text>
+        {' )  |'}
       </Text>
-      <Text color={COLORS.orange}>   / |  /_\  | \</Text>
-      <Text color={COLORS.latte}>     '-------'</Text>
+      <Text color={COLORS.cream}>
+        {'  |     '}
+        <Text color={COLORS.orange}>{mouth}</Text>
+        {'     |'}
+      </Text>
+      <Text color={COLORS.cream}>{'  \\               /'}</Text>
+      <Text color={COLORS.latte}>{"  '---------------'"}</Text>
     </Box>
   );
 }
@@ -649,7 +666,7 @@ export default function App({ assistant, logsDir }) {
 
   const emailLabel = customerEmailLabel || 'not set';
 
-  // Leave room for the animated robot icon beside the input on wide terminals.
+  // Leave room for the animated panda icon beside the input on wide terminals.
   const inputWidth = layout.compact
     ? layout.contentWidth
     : Math.max(30, layout.contentWidth - 24);
@@ -692,7 +709,7 @@ export default function App({ assistant, logsDir }) {
         {layout.compact ? (
           <>
             <Box marginBottom={1}>
-              <AnimatedRobotMascot compact active={isThinking} />
+              <AnimatedPandaMascot compact active={isThinking} />
             </Box>
             {isThinking && <TypingIndicator width={inputWidth} />}
             {inputBox}
@@ -700,7 +717,7 @@ export default function App({ assistant, logsDir }) {
         ) : (
           <Box flexDirection="row" alignItems="flex-end">
             <Box marginRight={2}>
-              <AnimatedRobotMascot active={isThinking} />
+              <AnimatedPandaMascot active={isThinking} />
             </Box>
             <Box flexDirection="column" width={inputWidth}>
               {isThinking && <TypingIndicator width={inputWidth} />}

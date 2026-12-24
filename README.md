@@ -1,7 +1,7 @@
 # BrewAssist - Chai Corner Café Refund Chatbot
 
 <p align="center">
-  <img src="assets/brewassist-icon.gif" alt="BrewAssist animated transformer-style robot icon" width="180" />
+  <img src="assets/brewassist-icon.gif" alt="BrewAssist animated panda icon" width="180" />
 </p>
 
 **BrewAssist** is a premium café-themed terminal refund chatbot for Chai Corner Café, built with **React Ink**, the **Gemini API**, and email notifications via **Resend** (or SMTP with Nodemailer).
@@ -10,8 +10,8 @@ The refund rules are read directly from **`Cafe refund SOP.pdf`** at startup and
 
 ## What it does
 
-- Starts with a friendly transformer-style robot ASCII mascot, welcome banner, and the greeting: `How can I help you?`
-- Shows an animated transformer-style robot ASCII icon near the input box (pulsing antenna and chest core, blinking eyes, gentle hover) that speeds up and widens its eyes while BrewAssist is typing. A compact mini version appears on narrow terminals.
+- Starts with a friendly panda ASCII mascot, welcome banner, and the greeting: `How can I help you?`
+- Shows an animated panda ASCII icon near the input box (blinking eyes, twinkling sparkle, and an open mouth while typing) that speeds up while BrewAssist is brewing a reply. A compact mini version appears on narrow terminals.
 - Lets you type a message and get a refund decision based on the SOP:
   - **Green** `APPROVED` status
   - **Red** `REJECTED` status
@@ -171,13 +171,13 @@ Every time BrewAssist reaches a refund decision, it appends one line to a text f
 
 ## Brand assets
 
-The `assets/` folder contains ready-to-use BrewAssist icons: an original friendly transformer-style robot mascot in the same coffee brown, cream and orange palette.
+The `assets/` folder contains ready-to-use BrewAssist icons: a friendly panda mascot in the same coffee brown, cream and orange palette.
 
 | File | Use |
 | --- | --- |
-| `assets/brewassist-icon.gif` | Looping animated robot icon with waving arm, blinking eyes, pulsing antenna and glowing chest core (384×384, 24 frames, transparent rounded corners) |
-| `assets/brewassist-icon.png` | Static high-resolution robot logo (512×512) |
-| `assets/brewassist-icon.svg` | Scalable animated robot SVG that loops in any browser |
+| `assets/brewassist-icon.gif` | Looping animated panda icon with waving paw, blinking eyes, swaying scarf and twinkling sparkle (384×384, 24 frames, transparent rounded corners) |
+| `assets/brewassist-icon.png` | Static high-resolution panda logo (512×512) |
+| `assets/brewassist-icon.svg` | Scalable animated panda SVG that loops in any browser |
 
 ## How the app works
 
@@ -189,8 +189,8 @@ The `assets/` folder contains ready-to-use BrewAssist icons: an original friendl
 | `assistant.js` | Picks available Gemini Flash models, builds instructions from the SOP text, supports tone presets, retries 503/429 errors, and remembers the conversation. |
 | `email.js` | Extracts customer emails and sends approval, rejection, or manager notification emails (Resend API, SMTP, or simulation). |
 | `logger.js` | Appends one line per refund decision to `logs/YYYY-MM-DD.txt` without deleting earlier lines. |
-| `app.jsx` | Premium café-themed BrewAssist terminal UI: robot mascot banner, animated robot icon, colored decision cards, animated typing indicator, commands, email delivery results, and decision logging. |
-| `assets/` | Animated GIF, static PNG, and animated SVG BrewAssist transformer-style robot logos. |
+| `app.jsx` | Premium café-themed BrewAssist terminal UI: panda mascot banner, animated panda icon, colored decision cards, animated typing indicator, commands, email delivery results, and decision logging. |
+| `assets/` | Animated GIF, static PNG, and animated SVG BrewAssist panda logos. |
 
 ## Troubleshooting
 
