@@ -23,9 +23,9 @@ const COLORS = {
 const SPINNER_FRAMES = ['◐', '◓', '◑', '◒'];
 const STEAM_FRAMES = ['·  ·  ·', ' · · · ', '·  ·  ·'];
 
-// Frames for the persistent animated jelly icon shown near the input.
-const JELLY_SPARKLE_FRAMES = ['  *', '  +', '   ', '  +'];
-const JELLY_ROW_WEIGHTS = [2, 2, 1, 1, 1, 0, 0, 0];
+// Frames for the persistent animated jellyfish icon shown near the input.
+const JELLYFISH_SPARKLE_FRAMES = ['  *', '  +', '   ', '  +'];
+const JELLYFISH_ROW_WEIGHTS = [2, 1, 1, 1, 0, 0, 1, 2];
 
 function shiftLine(line, offset) {
   if (offset > 0) {
@@ -66,29 +66,29 @@ function getLayout(columns) {
 }
 
 /**
- * Wobbly jelly mascot made with plain ASCII characters.
+ * Friendly jellyfish mascot made with plain ASCII characters.
  */
-function JellyMascot() {
+function JellyfishMascot() {
   return (
     <Box flexDirection="column">
       <Text color={COLORS.amber}>    .-~~~~~~-.</Text>
       <Text color={COLORS.orange}>{"  .'            '."}</Text>
       <Text color={COLORS.orange}>
-        {' |   '}
+        {' /   '}
         <Text bold color={COLORS.cream}>o</Text>
         {'       '}
         <Text bold color={COLORS.cream}>o</Text>
-        {'   |'}
+        {'   \\'}
       </Text>
       <Text color={COLORS.orange}>
         {' |     '}
         <Text bold color={COLORS.cream}>{'\\___/'}</Text>
         {'     |'}
       </Text>
-      <Text color={COLORS.orange}> |               |</Text>
-      <Text color={COLORS.orange}>{' \\               /'}</Text>
       <Text color={COLORS.amber}>{"  '.____________.'"}</Text>
-      <Text color={COLORS.latte}>{` (${'_'.repeat(15)})`}</Text>
+      <Text color={COLORS.orange}>{'    / /  |  \\ \\'}</Text>
+      <Text color={COLORS.orange}>{'   / /   |   \\ \\'}</Text>
+      <Text color={COLORS.amber}>  ~  ~   ~   ~  ~</Text>
     </Box>
   );
 }
@@ -109,7 +109,7 @@ function WelcomeBanner({ width, compact }) {
       alignItems={compact ? 'flex-start' : 'center'}
     >
       <Box marginRight={compact ? 0 : 4} marginBottom={compact ? 1 : 0}>
-        <JellyMascot />
+        <JellyfishMascot />
       </Box>
       <Box flexDirection="column">
         <Text bold color={COLORS.cream}>BrewAssist</Text>
@@ -348,11 +348,12 @@ function Message({ message, width, compact }) {
 }
 
 /**
- * Persistent animated jelly icon. Its top rows wobble like jelly, the eyes
- * blink (and widen while thinking), the mouth opens while BrewAssist is
- * typing, a small sparkle twinkles, and the wobble speeds up while brewing.
+ * Persistent animated jellyfish icon. Its bell gently wobbles, the tentacles
+ * sway, the eyes blink (and widen while thinking), the mouth opens while
+ * BrewAssist is typing, a small sparkle twinkles, and everything speeds up
+ * while BrewAssist is brewing a reply.
  */
-function AnimatedJellyMascot({ compact = false, active = false }) {
+function AnimatedJellyfishMascot({ compact = false, active = false }) {
   const [frame, setFrame] = useState(0);
 
   useEffect(() => {
@@ -366,15 +367,17 @@ function AnimatedJellyMascot({ compact = false, active = false }) {
   const blinking = frame % 8 === 0;
   const eyeChar = blinking ? '-' : active ? 'O' : 'o';
   const mouth = active ? '\\ o /' : '\\___/';
-  const sparkle = JELLY_SPARKLE_FRAMES[frame % JELLY_SPARKLE_FRAMES.length];
+  const sparkle =
+    JELLYFISH_SPARKLE_FRAMES[frame % JELLYFISH_SPARKLE_FRAMES.length];
   const speed = active ? 0.9 : 0.55;
-  const offsets = JELLY_ROW_WEIGHTS.map((weight, row) =>
+  const offsets = JELLYFISH_ROW_WEIGHTS.map((weight, row) =>
     weight === 0
       ? 0
       : Math.round(Math.sin(frame * speed + row * 0.55) * weight)
   );
 
   if (compact) {
+    const tentacles = frame % 2 === 0 ? '   ~ ~ ~' : '    ~ ~ ~';
     return (
       <Box flexDirection="column">
         <Box>
@@ -382,13 +385,13 @@ function AnimatedJellyMascot({ compact = false, active = false }) {
           <Text bold color={COLORS.orange}>   BrewAssist</Text>
         </Box>
         <Box>
-          <Text color={COLORS.orange}>  (</Text>
+          <Text color={COLORS.orange}>  ( </Text>
           <Text bold color={COLORS.cream}>{eyeChar}</Text>
-          <Text color={COLORS.orange}>{'    '}</Text>
+          <Text color={COLORS.orange}> </Text>
           <Text bold color={COLORS.cream}>{eyeChar}</Text>
-          <Text color={COLORS.orange}>)</Text>
+          <Text color={COLORS.orange}> )</Text>
         </Box>
-        <Text color={COLORS.orange}>{`   ${mouth}`}</Text>
+        <Text color={COLORS.amber}>{tentacles}</Text>
       </Box>
     );
   }
@@ -403,21 +406,25 @@ function AnimatedJellyMascot({ compact = false, active = false }) {
         {shiftLine("  .'            '.", offsets[1])}
       </Text>
       <Text color={COLORS.orange}>
-        {`${' '.repeat(Math.max(0, 1 + offsets[2]))}|   `}
+        {`${' '.repeat(Math.max(0, 1 + offsets[2]))}/   `}
         <Text bold color={COLORS.cream}>{eyeChar}</Text>
         {'       '}
         <Text bold color={COLORS.cream}>{eyeChar}</Text>
-        {'   |'}
+        {'   \\'}
       </Text>
       <Text color={COLORS.orange}>
         {`${' '.repeat(Math.max(0, 1 + offsets[3]))}|     `}
         <Text bold color={COLORS.cream}>{mouth}</Text>
         {'     |'}
       </Text>
-      <Text color={COLORS.orange}>{shiftLine(' |               |', offsets[4])}</Text>
-      <Text color={COLORS.orange}>{' \\               /'}</Text>
       <Text color={COLORS.amber}>{"  '.____________.'"}</Text>
-      <Text color={COLORS.latte}>{` (${'_'.repeat(15)})`}</Text>
+      <Text color={COLORS.orange}>{'    / /  |  \\ \\'}</Text>
+      <Text color={COLORS.orange}>
+        {shiftLine('   / /   |   \\ \\', offsets[6])}
+      </Text>
+      <Text color={COLORS.amber}>
+        {shiftLine('  ~  ~   ~   ~  ~', offsets[7])}
+      </Text>
     </Box>
   );
 }
@@ -681,7 +688,7 @@ export default function App({ assistant, logsDir }) {
 
   const emailLabel = customerEmailLabel || 'not set';
 
-  // Leave room for the animated jelly icon beside the input on wide terminals.
+  // Leave room for the animated jellyfish icon beside the input on wide terminals.
   const inputWidth = layout.compact
     ? layout.contentWidth
     : Math.max(30, layout.contentWidth - 24);
@@ -724,7 +731,7 @@ export default function App({ assistant, logsDir }) {
         {layout.compact ? (
           <>
             <Box marginBottom={1}>
-              <AnimatedJellyMascot compact active={isThinking} />
+              <AnimatedJellyfishMascot compact active={isThinking} />
             </Box>
             {isThinking && <TypingIndicator width={inputWidth} />}
             {inputBox}
@@ -732,7 +739,7 @@ export default function App({ assistant, logsDir }) {
         ) : (
           <Box flexDirection="row" alignItems="flex-end">
             <Box marginRight={2}>
-              <AnimatedJellyMascot active={isThinking} />
+              <AnimatedJellyfishMascot active={isThinking} />
             </Box>
             <Box flexDirection="column" width={inputWidth}>
               {isThinking && <TypingIndicator width={inputWidth} />}

@@ -1,7 +1,7 @@
 # BrewAssist - Chai Corner Café Refund Chatbot
 
 <p align="center">
-  <img src="assets/brewassist-icon.gif" alt="BrewAssist animated jelly icon" width="180" />
+  <img src="assets/brewassist-icon.gif" alt="BrewAssist animated jellyfish icon" width="180" />
 </p>
 
 **BrewAssist** is a premium café-themed terminal refund chatbot for Chai Corner Café, built with **React Ink**, the **Gemini API**, and email notifications via **Resend** (or SMTP with Nodemailer).
@@ -10,8 +10,8 @@ The refund rules are read directly from **`Cafe refund SOP.pdf`** at startup and
 
 ## What it does
 
-- Starts with a wobbly jelly ASCII mascot, welcome banner, and the greeting: `How can I help you?`
-- Shows an animated jelly ASCII icon near the input box (jiggling rows, blinking eyes, twinkling sparkle, and an open mouth while typing) that wobbles faster while BrewAssist is brewing a reply. A compact mini version appears on narrow terminals.
+- Starts with a friendly jellyfish ASCII mascot, welcome banner, and the greeting: `How can I help you?`
+- Shows an animated jellyfish ASCII icon near the input box (wobbling bell, swaying tentacles, blinking eyes, twinkling sparkle, and an open mouth while typing) that moves faster while BrewAssist is brewing a reply. A compact mini version appears on narrow terminals.
 - Lets you type a message and get a refund decision based on the SOP:
   - **Green** `APPROVED` status
   - **Red** `REJECTED` status
@@ -171,13 +171,13 @@ Every time BrewAssist reaches a refund decision, it appends one line to a text f
 
 ## Brand assets
 
-The `assets/` folder contains ready-to-use BrewAssist icons: a cute wobbly jelly mascot in the same coffee brown, cream and orange palette.
+The `assets/` folder contains ready-to-use BrewAssist icons: a cute animated jellyfish mascot in the same coffee brown, cream and orange palette.
 
 | File | Use |
 | --- | --- |
-| `assets/brewassist-icon.gif` | Looping animated jelly icon with jiggling body, blinking eyes and a twinkling sparkle (384×384, 24 frames, transparent rounded corners) |
-| `assets/brewassist-icon.png` | Static high-resolution jelly logo (512×512) |
-| `assets/brewassist-icon.svg` | Scalable animated jelly SVG that loops in any browser |
+| `assets/brewassist-icon.gif` | Looping animated jellyfish icon with bobbing bell, swaying tentacles, rising bubbles, blinking eyes and a twinkling sparkle (384×384, 24 frames, transparent rounded corners) |
+| `assets/brewassist-icon.png` | Static high-resolution jellyfish logo (512×512) |
+| `assets/brewassist-icon.svg` | Scalable animated jellyfish SVG that loops in any browser |
 
 ## How the app works
 
@@ -189,8 +189,8 @@ The `assets/` folder contains ready-to-use BrewAssist icons: a cute wobbly jelly
 | `assistant.js` | Picks available Gemini Flash models, builds instructions from the SOP text, supports tone presets, retries 503/429 errors, and remembers the conversation. |
 | `email.js` | Extracts customer emails and sends approval, rejection, or manager notification emails (Resend API, SMTP, or simulation). |
 | `logger.js` | Appends one line per refund decision to `logs/YYYY-MM-DD.txt` without deleting earlier lines. |
-| `app.jsx` | Premium café-themed BrewAssist terminal UI: jelly mascot banner, animated jelly icon, colored decision cards, animated typing indicator, commands, email delivery results, and decision logging. |
-| `assets/` | Animated GIF, static PNG, and animated SVG BrewAssist jelly logos. |
+| `app.jsx` | Premium café-themed BrewAssist terminal UI: jellyfish mascot banner, animated jellyfish icon, colored decision cards, animated typing indicator, commands, email delivery results, and decision logging. |
+| `assets/` | Animated GIF, static PNG, and animated SVG BrewAssist jellyfish logos. |
 
 ## Troubleshooting
 
